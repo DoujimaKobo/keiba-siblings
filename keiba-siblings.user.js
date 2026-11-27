@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         出馬表 兄弟チェッカー（JRA・地方競馬）
 // @namespace    https://github.com/DoujimaKobo/keiba-siblings
-// @version      1.0.0
+// @version      1.0.1
 // @description  出馬表を開くと、同じレースの全兄弟・異父兄弟・異母兄弟を馬番・馬名・性別付きで自動表示します。
 // @author       DoujimaKobo
 // @match        https://*.jra.go.jp/JRADB/accessD.html*
@@ -44,7 +44,8 @@
       const nameEl = td.querySelector('.name a, .name');
       const name = nameEl ? nameEl.textContent.trim() : null;
       const numberEl = td.closest('tr').querySelector('td.num');
-      const number = numberEl ? numberEl.childNodes[0].textContent.trim() : null;
+      // 枠順発表前は馬番セルが空でも、出走馬と血統は掲載される。
+      const number = numberEl?.textContent.match(/\d+/)?.[0] || null;
       const age = td.closest('tr').querySelector('.age')?.textContent.trim();
       const sex = age ? (age.match(/^(牡|牝|せん)/) || [])[1] : null;
       const sireEl = td.querySelector('.family_line .sire');
@@ -168,13 +169,14 @@
   const groupHtml = g => '<div style="margin:8px 0;border-left:4px solid ' + g.color + ';padding:5px 8px;">' +
     '<b>' + relationLabel(g) + '</b><br>' +
     g.members.map(m => '<div style="margin-top:3px;">' +
-      '<b style="display:inline-block;width:2ch;text-align:right;font-size:16px;">' + (m.number || '') + '</b> ' + m.name +
+      '<b style="display:inline-block;width:2ch;text-align:right;font-size:16px;">' + (m.number || '—') + '</b> ' + m.name +
       (m.sex ? ' <span style="color:#666;font-size:11px;">' + m.sex + '</span>' : '') + '</div>').join('') + '</div>';
   const sectionHtml = (title, groups) => groups.length
     ? '<div style="margin-top:10px;"><b style="font-size:14px;">' + title + '：' + groups.length + '組</b>' + groups.map(groupHtml).join('') + '</div>' : '';
   let html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
     '<strong>兄弟馬：' + shown.length + '組</strong>' +
     '<button id="kyodai-close" style="border:none;background:#eee;border-radius:4px;cursor:pointer;padding:2px 8px;">×</button></div>';
+  if (horses.some(h => !h.number)) html += '<div style="color:#666;font-size:11px;">馬番未確定（—）</div>';
   if (!shown.length) {
     html += 'このレースに同父・同母の馬はいません。';
   } else {
